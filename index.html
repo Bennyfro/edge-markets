@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Edge — AI Research for Prediction Markets</title>
+  <meta name="description" content="Paste any prediction market question and get an AI-powered probability breakdown in 30 seconds. Built for Kalshi, Polymarket, and Metaculus." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f9f8f6;
+      --surface: #ffffff;
+      --surface2: #f2f1ef;
+      --border: rgba(0,0,0,0.1);
+      --border2: rgba(0,0,0,0.18);
+      --text: #1a1a18;
+      --text2: #5a5a56;
+      --text3: #9a9a96;
+      --blue: #185FA5;
+      --blue-bg: #E6F1FB;
+      --blue-text: #0C447C;
+      --green: #3B6D11;
+      --green-bg: #EAF3DE;
+      --green-text: #27500A;
+      --amber-bg: #FAEEDA;
+      --amber-text: #633806;
+      --teal: #1D9E75;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(249,248,246,0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 0.5px solid var(--border);
+      padding: 0 2rem;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .nav-logo {
+      font-family: 'DM Serif Display', serif;
+      font-size: 20px;
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .nav-logo span { color: var(--blue); font-style: italic; }
+
+    .nav-cta {
+      font-size: 13px;
+      font-weight: 500;
+      padding: 8px 18px;
+      background: var(--text);
+      color: var(--surface);
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: opacity 0.15s;
+    }
+    .nav-cta:hover { opacity: 0.75; }
+
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 0 2rem;
+    }
+
+    /* HERO */
+    .hero {
+      padding: 5rem 0 4rem;
+      border-bottom: 0.5px solid var(--border);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border-radius: 4px;
+      background: var(--blue-bg);
+      color: var(--blue-text);
+      margin-bottom: 1.5rem;
+    }
+
+    .badge::before {
+      content: '';
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--blue);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(36px, 6vw, 54px);
+      font-weight: 400;
+      line-height: 1.1;
+      margin-bottom: 1.25rem;
+      letter-spacing: -0.01em;
+    }
+
+    h1 em { font-style: italic; color: var(--blue); }
+
+    .hero-sub {
+      font-size: 17px;
+      font-weight: 300;
+      line-height: 1.7;
+      color: var(--text2);
+      max-width: 520px;
+      margin-bottom: 2.5rem;
+    }
+
+    .form-wrap {
+      display: flex;
+      gap: 8px;
+      max-width: 480px;
+      margin-bottom: 1rem;
+    }
+
+    .form-wrap input[type="email"] {
+      flex: 1;
+      padding: 12px 16px;
+      font-size: 15px;
+      font-family: 'Outfit', sans-serif;
+      border: 0.5px solid var(--border2);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+      transition: box-shadow 0.15s;
+    }
+
+    .form-wrap input[type="email"]:focus {
+      box-shadow: 0 0 0 3px rgba(24,95,165,0.2);
+      border-color: var(--blue);
+    }
+
+    .btn-main {
+      padding: 12px 22px;
+      font-size: 14px;
+      font-weight: 500;
+      font-family: 'Outfit', sans-serif;
+      background: var(--text);
+      color: var(--surface);
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    .btn-main:hover { opacity: 0.8; }
+    .btn-main:active { transform: scale(0.97); }
+
+    .social-proof {
+      font-size: 12px;
+      color: var(--text3);
+      margin-top: 0.5rem;
+    }
+
+    .success-msg {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      color: var(--green);
+      margin-top: 0.75rem;
+      font-weight: 500;
+    }
+
+    .success-msg svg { flex-shrink: 0; }
+
+    /* DEMO */
+    .section { padding: 3.5rem 0; border-bottom: 0.5px solid var(--border); }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text3);
+      margin-bottom: 1.25rem;
+    }
+
+    .demo-card {
+      border: 0.5px solid var(--border2);
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+
+    .demo-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 16px;
+      background: var(--surface2);
+      border-bottom: 0.5px solid var(--border);
+    }
+
+    .dot { width: 10px; height: 10px; border-radius: 50%; }
+
+    .demo-header-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: var(--text3);
+      flex: 1;
+      text-align: center;
+    }
+
+    .demo-body { padding: 20px; }
+
+    .question-box {
+      font-size: 14px;
+      font-weight: 500;
+      padding: 14px 16px;
+      background: var(--surface2);
+      border-radius: 8px;
+      margin-bottom: 16px;
+      border-left: 3px solid var(--blue);
+      line-height: 1.5;
+    }
+
+    .analysis-item {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+
+    .tag {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      white-space: nowrap;
+      font-weight: 500;
+      margin-top: 1px;
+    }
+
+    .tag-base { background: var(--blue-bg); color: var(--blue-text); }
+    .tag-news { background: var(--amber-bg); color: var(--amber-text); }
+    .tag-est  { background: var(--green-bg); color: var(--green-text); }
+
+    .analysis-text {
+      font-size: 13px;
+      color: var(--text2);
+      line-height: 1.55;
+    }
+
+    .prob-section {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 0.5px solid var(--border);
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .prob-left { flex: 1; }
+
+    .prob-caption {
+      font-size: 11px;
+      color: var(--text3);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .prob-number {
+      font-family: 'DM Serif Display', serif;
+      font-size: 48px;
+      color: var(--text);
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+
+    .prob-track {
+      height: 4px;
+      background: var(--surface2);
+      border-radius: 2px;
+      max-width: 240px;
+      overflow: hidden;
+    }
+
+    .prob-fill {
+      height: 100%;
+      width: 62%;
+      background: var(--blue);
+      border-radius: 2px;
+    }
+
+    .prob-sources {
+      font-size: 12px;
+      color: var(--text3);
+      text-align: right;
+    }
+
+    /* FEATURES */
+    .features-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .feature-card {
+      padding: 1.25rem;
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .feature-icon {
+      width: 36px; height: 36px;
+      border-radius: 8px;
+      background: var(--blue-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+      font-size: 18px;
+    }
+
+    .feature-card h3 {
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+
+    .feature-card p {
+      font-size: 13px;
+      color: var(--text2);
+      line-height: 1.55;
+    }
+
+    /* PLATFORMS */
+    .platforms { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 1rem; }
+
+    .platform-pill {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      padding: 6px 14px;
+      border: 0.5px solid var(--border2);
+      border-radius: 20px;
+      color: var(--text2);
+      background: var(--surface);
+    }
+
+    /* HOW IT WORKS */
+    .steps { display: flex; flex-direction: column; gap: 0; }
+
+    .step {
+      display: flex;
+      gap: 1.25rem;
+      align-items: flex-start;
+      padding: 1.5rem 0;
+      border-bottom: 0.5px solid var(--border);
+    }
+
+    .step:last-child { border-bottom: none; }
+
+    .step-num {
+      font-family: 'DM Serif Display', serif;
+      font-size: 32px;
+      color: var(--border2);
+      line-height: 1;
+      min-width: 36px;
+    }
+
+    .step h3 { font-size: 15px; font-weight: 500; margin-bottom: 4px; }
+    .step p { font-size: 14px; color: var(--text2); line-height: 1.6; }
+
+    /* FOOTER CTA */
+    .footer-cta {
+      padding: 4rem 0 3rem;
+      text-align: center;
+    }
+
+    .footer-cta h2 {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(28px, 4vw, 40px);
+      font-weight: 400;
+      margin-bottom: 0.75rem;
+    }
+
+    .footer-cta p {
+      font-size: 15px;
+      color: var(--text2);
+      margin-bottom: 2rem;
+    }
+
+    .footer-cta .form-wrap {
+      margin: 0 auto 1rem;
+      justify-content: center;
+    }
+
+    .footer-cta .success-msg { justify-content: center; }
+
+    footer {
+      border-top: 0.5px solid var(--border);
+      padding: 1.5rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    footer .logo {
+      font-family: 'DM Serif Display', serif;
+      font-size: 16px;
+      color: var(--text2);
+    }
+
+    footer .logo span { color: var(--blue); font-style: italic; }
+
+    footer p {
+      font-size: 12px;
+      color: var(--text3);
+    }
+
+    @media (max-width: 520px) {
+      .features-grid { grid-template-columns: 1fr; }
+      .form-wrap { flex-direction: column; }
+      .btn-main { width: 100%; text-align: center; }
+      nav { padding: 0 1rem; }
+      .container { padding: 0 1.25rem; }
+      footer { flex-direction: column; gap: 8px; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <a href="#" class="nav-logo"><em>edge</em></a>
+    <a href="#waitlist" class="nav-cta">Join waitlist</a>
+  </nav>
+
+  <div class="container">
+
+    <!-- HERO -->
+    <section class="hero">
+      <div class="badge">Early access — free beta</div>
+      <h1>Research any market<br>in <em>30 seconds.</em></h1>
+      <p class="hero-sub">Paste a question from Kalshi, Polymarket, or Metaculus — get an AI-powered probability breakdown backed by real data, base rates, and current news. Stop guessing. Start winning.</p>
+
+      <div class="form-wrap">
+        <input type="email" id="hero-email" placeholder="your@email.com" autocomplete="email" />
+        <button class="btn-main" onclick="handleSignup('hero')">Join waitlist →</button>
+      </div>
+      <div class="success-msg" id="hero-success">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7.5" stroke="#3B6D11" stroke-width="0.5"/><path d="M5 8l2 2 4-4" stroke="#3B6D11" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        You're on the list. We'll be in touch soon.
+      </div>
+      <p class="social-proof">Free during beta &nbsp;·&nbsp; No credit card &nbsp;·&nbsp; Unsubscribe any time</p>
+    </section>
+
+    <!-- DEMO -->
+    <section class="section">
+      <p class="section-label">See it in action</p>
+      <div class="demo-card">
+        <div class="demo-header">
+          <div class="dot" style="background:#f09595"></div>
+          <div class="dot" style="background:#ef9f27"></div>
+          <div class="dot" style="background:#5dcaa5"></div>
+          <span class="demo-header-label">edge — market analysis</span>
+        </div>
+        <div class="demo-body">
+          <div class="question-box">Will the Fed cut rates at least once before end of Q3 2025?</div>
+
+          <div class="analysis-item">
+            <span class="tag tag-base">base rate</span>
+            <span class="analysis-text">Fed has cut in 4 of the last 6 rate-decision cycles following similar inflation trajectories.</span>
+          </div>
+          <div class="analysis-item">
+            <span class="tag tag-news">news</span>
+            <span class="analysis-text">Latest CPI print came in at 2.7% — above target but trending down for 3 consecutive months.</span>
+          </div>
+          <div class="analysis-item">
+            <span class="tag tag-est">estimate</span>
+            <span class="analysis-text">Fed futures market currently pricing ~58% probability of at least one cut by September.</span>
+          </div>
+
+          <div class="prob-section">
+            <div class="prob-left">
+              <div class="prob-caption">AI probability estimate</div>
+              <div class="prob-number">62%</div>
+              <div class="prob-track"><div class="prob-fill"></div></div>
+            </div>
+            <div class="prob-sources">Based on<br>4 live sources</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section class="section">
+      <p class="section-label">How it works</p>
+      <div class="steps">
+        <div class="step">
+          <span class="step-num">1</span>
+          <div>
+            <h3>Paste your market question</h3>
+            <p>Copy any question from Kalshi, Polymarket, Metaculus, or Manifold and paste it in.</p>
+          </div>
+        </div>
+        <div class="step">
+          <span class="step-num">2</span>
+          <div>
+            <h3>AI searches the web in real time</h3>
+            <p>Edge pulls current news, base rates, expert opinion, and market data — not stale training data.</p>
+          </div>
+        </div>
+        <div class="step">
+          <span class="step-num">3</span>
+          <div>
+            <h3>Get a structured probability breakdown</h3>
+            <p>See exactly why the AI landed on a number. Agree, disagree, adjust — the reasoning is transparent.</p>
+          </div>
+        </div>
+        <div class="step">
+          <span class="step-num">4</span>
+          <div>
+            <h3>Bet with confidence</h3>
+            <p>What used to take an hour of research takes 30 seconds. Repeat for every market you're watching.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section class="section">
+      <p class="section-label">Why edge</p>
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="feature-icon">🔍</div>
+          <h3>Live web research</h3>
+          <p>Searches the web in real time — not stale training data from months ago.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">📊</div>
+          <h3>Base rate grounding</h3>
+          <p>Every estimate is anchored in historical precedent, not just current vibes.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">🧠</div>
+          <h3>Transparent reasoning</h3>
+          <p>Step-by-step breakdown you can actually interrogate and push back on.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">⚡</div>
+          <h3>30 second research</h3>
+          <p>One hour of googling, compressed into half a minute. Every time.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PLATFORMS -->
+    <section class="section">
+      <p class="section-label">Works with every major platform</p>
+      <div class="platforms">
+        <span class="platform-pill">Kalshi</span>
+        <span class="platform-pill">Polymarket</span>
+        <span class="platform-pill">Metaculus</span>
+        <span class="platform-pill">Manifold</span>
+        <span class="platform-pill">PredictIt</span>
+        <span class="platform-pill">+ any question</span>
+      </div>
+    </section>
+
+    <!-- FOOTER CTA -->
+    <section class="footer-cta" id="waitlist">
+      <h2>Get your edge. Free during beta.</h2>
+      <p>Join a small group of early users helping shape what this becomes.</p>
+      <div class="form-wrap">
+        <input type="email" id="footer-email" placeholder="your@email.com" autocomplete="email" />
+        <button class="btn-main" onclick="handleSignup('footer')">Get early access →</button>
+      </div>
+      <div class="success-msg" id="footer-success">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7.5" stroke="#3B6D11" stroke-width="0.5"/><path d="M5 8l2 2 4-4" stroke="#3B6D11" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        You're on the list. We'll be in touch soon.
+      </div>
+      <p class="social-proof" style="margin-top:0.75rem">No credit card &nbsp;·&nbsp; Unsubscribe any time</p>
+    </section>
+
+  </div>
+
+  <footer>
+    <span class="logo"><em>edge</em></span>
+    <p>© 2025 Edge. Built for prediction market traders.</p>
+  </footer>
+
+  <script>
+    const FORMSPREE = 'https://formspree.io/f/xykodnbo';
+
+    async function handleSignup(loc) {
+      const input = document.getElementById(loc + '-email');
+      const msg = document.getElementById(loc + '-success');
+      const btn = input.closest('.form-wrap').querySelector('button');
+      const val = input.value.trim();
+
+      if (!val || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
+        input.style.boxShadow = '0 0 0 3px rgba(194,65,65,0.25)';
+        input.style.borderColor = '#c24141';
+        setTimeout(() => {
+          input.style.boxShadow = '';
+          input.style.borderColor = '';
+        }, 1500);
+        return;
+      }
+
+      btn.textContent = 'Submitting…';
+      btn.disabled = true;
+
+      try {
+        const res = await fetch(FORMSPREE, {
+          method: 'POST',
+          headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: val, source: loc })
+        });
+
+        if (res.ok) {
+          input.closest('.form-wrap').style.display = 'none';
+          msg.style.display = 'flex';
+        } else {
+          btn.textContent = 'Try again →';
+          btn.disabled = false;
+          input.style.boxShadow = '0 0 0 3px rgba(194,65,65,0.25)';
+          setTimeout(() => { input.style.boxShadow = ''; }, 1500);
+        }
+      } catch (e) {
+        btn.textContent = 'Try again →';
+        btn.disabled = false;
+      }
+    }
+
+    document.querySelectorAll('input[type="email"]').forEach(input => {
+      input.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          const loc = input.id.replace('-email', '');
+          handleSignup(loc);
+        }
+      });
+    });
+  </script>
+
+</body>
+</html>
